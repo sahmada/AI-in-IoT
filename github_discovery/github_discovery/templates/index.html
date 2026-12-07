@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub Repository Discovery</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size:1.5rem; margin-bottom:0.25rem; }
+    .sub { color:var(--muted); margin-bottom:1.5rem; font-size:0.95rem; }
+    form { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.25rem; }
+    label { display:block; font-size:0.85rem; color:var(--muted); margin-bottom:0.3rem; margin-top:0.9rem; }
+    label:first-of-type { margin-top:0; }
+    input[type=text], input[type=number], select, textarea {
+      width:100%; padding:0.5rem 0.65rem; background:#0d1117; border:1px solid var(--border);
+      border-radius:6px; color:var(--text); font-size:0.95rem;
+    }
+    textarea { min-height:70px; resize:vertical; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .actions { margin-top:1.25rem; display:flex; gap:0.75rem; align-items:center; }
+    button {
+      background:var(--accent); color:#0d1117; border:none; padding:0.55rem 1.1rem;
+      border-radius:6px; font-weight:600; cursor:pointer; font-size:0.95rem;
+    }
+    button:hover { filter:brightness(1.1); }
+    .error { background:#3d1a1a; border:1px solid #f85149; color:#f85149; padding:0.75rem; border-radius:6px; margin-bottom:1rem; }
+    .hint { font-size:0.8rem; color:var(--muted); margin-top:0.25rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>GitHub Repository Discovery</h1>
+    <p class="sub">Search public repositories via the official GitHub REST API. Quality filters (stars ≥ 100, recent activity, license, no forks/archived) are applied automatically.</p>
+
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/search">
+      <label for="subject">Subject / keywords</label>
+      <input type="text" id="subject" name="subject" value="{{ subject or '' }}" placeholder="e.g. vector database, retrieval augmented generation" required>
+      <p class="hint">Required when match mode is “Both topics + name/description”.</p>
+
+      <label for="match_mode">Match mode</label>
+      <select id="match_mode" name="match_mode">
+        <option value="both" {% if match_mode != 'urls' %}selected{% endif %}>Both topic tags and name/description keywords</option>
+        <option value="urls" {% if match_mode == 'urls' %}selected{% endif %}>Fixed URL list</option>
+      </select>
+
+      <label for="urls">Repository URLs (one per line, used only in Fixed URL mode)</label>
+      <textarea id="urls" name="urls" placeholder="https://github.com/owner/repo&#10;owner/another-repo">{{ urls or '' }}</textarea>
+
+      <div class="row">
+        <div>
+          <label for="pushed_months">Recency window (months)</label>
+          <input type="number" id="pushed_months" name="pushed_months" value="{{ pushed_months or 12 }}" min="1" max="120">
+        </div>
+        <div>
+          <label for="cap">Result cap</label>
+          <input type="number" id="cap" name="cap" value="{{ cap or 50 }}" min="1" max="1000">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="min_stars">Minimum stars</label>
+          <input type="number" id="min_stars" name="min_stars" value="{{ min_stars or 100 }}" min="0">
+        </div>
+        <div>
+          <label for="language">Language (optional)</label>
+          <input type="text" id="language" name="language" value="{{ language or '' }}" placeholder="e.g. Python">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="output_format">Output format</label>
+          <select id="output_format" name="output_format">
+            <option value="csv" {% if output_format != 'json' %}selected{% endif %}>CSV</option>
+            <option value="json" {% if output_format == 'json' %}selected{% endif %}>JSON</option>
+          </select>
+        </div>
+        <div>
+          <label for="output_path">Output file name</label>
+          <input type="text" id="output_path" name="output_path" value="{{ output_path or 'github_repos.csv' }}">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit">Search repositories</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    (function () {
+      var formatSelect = document.getElementById("output_format");
+      var pathInput = document.getElementById("output_path");
+      if (!formatSelect || !pathInput) return;
+
+      function syncExtension() {
+        var fmt = formatSelect.value === "json" ? "json" : "csv";
+        var name = pathInput.value.trim() || "github_repos";
+        // strip existing .csv / .json (case-insensitive)
+        name = name.replace(/\.(csv|json)$/i, "");
+        if (!name) name = "github_repos";
+        pathInput.value = name + "." + fmt;
+      }
+
+      formatSelect.addEventListener("change", syncExtension);
+    })();
+  </script>
+</body>
+</html>

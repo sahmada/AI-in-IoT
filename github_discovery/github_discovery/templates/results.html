@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Results – GitHub Repository Discovery</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+    .wrap { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
+    h1 { font-size:1.35rem; margin-bottom:0.2rem; }
+    .meta { color:var(--muted); font-size:0.9rem; margin-bottom:1rem; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .bar { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; margin-bottom:1rem; }
+    .btn {
+      display:inline-block; background:var(--accent); color:#0d1117; padding:0.4rem 0.9rem;
+      border-radius:6px; font-weight:600; font-size:0.9rem;
+    }
+    .btn.secondary { background:transparent; border:1px solid var(--border); color:var(--text); }
+    table { border-collapse:collapse; width:100%; font-size:0.85rem; }
+    th, td { border:1px solid var(--border); padding:0.4rem 0.55rem; vertical-align:top; }
+    th { background:var(--card); text-align:left; position:sticky; top:0; }
+    tr:nth-child(even) { background:var(--card); }
+    .note {
+      margin-top:1.5rem; padding:1rem; background:var(--card); border-radius:6px;
+      font-size:0.8rem; color:var(--muted); white-space:pre-wrap; max-height:360px; overflow:auto;
+    }
+    .empty { color:var(--muted); padding:2rem; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>GitHub Repository Discovery – Results</h1>
+    <p class="meta">{{ count }} repositories · sorted by relevance, then weighted rank (stars 0.50 · recency 0.30 · topic 0.20)</p>
+
+    <div class="bar">
+      <a class="btn secondary" href="/">← New search</a>
+      {% if download_url %}
+      <a class="btn" href="{{ download_url }}">Download {{ output_format|upper }}</a>
+      {% endif %}
+    </div>
+
+    {% if results %}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Repository</th>
+          <th>Description</th>
+          <th>Lang</th>
+          <th>Stars</th>
+          <th>Forks</th>
+          <th>Updated</th>
+          <th>License</th>
+          <th>Topics</th>
+          <th>Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.full_name }}</a></td>
+          <td>{{ r.description[:140] }}{% if r.description|length > 140 %}…{% endif %}</td>
+          <td>{{ r.language or "—" }}</td>
+          <td style="text-align:right">{{ "{:,}".format(r.stars) }}</td>
+          <td style="text-align:right">{{ "{:,}".format(r.forks) }}</td>
+          <td>{{ r.updated_at }}</td>
+          <td>{{ r.license or "—" }}</td>
+          <td>{{ r.topics|join(", ") if r.topics else "—" }}</td>
+          <td style="text-align:right">{{ "%.1f"|format(r.score) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No repositories matched the filters.</p>
+    {% endif %}
+
+    <div class="note"><strong>Run note</strong>
+{{ note }}</div>
+  </div>
+</body>
+</html>
